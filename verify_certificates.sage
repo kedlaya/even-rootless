@@ -150,7 +150,7 @@ def main(filename):
     det_ranges = {12: (410, 729, 1024), 13: (406, 972, 1024), 14: (370, 768, 972), 15: (318, 512, 768), 
            16: (256, 256, 512), 17: (194, 256, 384), 18: (135, 192, 243), 19: (86, 128, 160),
            20: (50, 64, 80), 21: (26, 32, 36), 22: (12, 12, 15), 23: (4, 4, 6)}
-    det_ranges = {rank: det_ranges[rank] for rank in det_ranges if rank >= 17}
+    #det_ranges = {rank: det_ranges[rank] for rank in det_ranges if rank >= 17}
     genera_queue = {(rank, det): genera([rank, 0], det, even=True) for rank in det_ranges for det in range(det_ranges[rank][0], det_ranges[rank][2])}
     print("Genera tabulated")
 
@@ -206,7 +206,6 @@ def main(filename):
                         s = f"Failed to verify certificate for rank {rank} determinant {det}"
                         raise RuntimeError(s)
                 else:
-                    print(gram_matrix)
                     if verify_certificate_relaxed(gram_matrix, roots, status):
                         certificates_need_relaxed2.append((rank, det, gram_matrix))
                     else:
