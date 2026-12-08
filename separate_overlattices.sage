@@ -101,9 +101,11 @@ def main(filename='cert_failures.csv', out1='overlattices-coroot.csv', out2='ove
     with open(out2, "w", newline='') as f:
         w = csv.writer(f)
         w.writerow(["rank","determinant","invariants","comatrix","overmatrix"])
-        for (rank, det, g, cog, quo, s) in root_failures:
+        for (rank, det, _, cog, quo) in root_failures:
             lat = IntegralLattice(g)
             lat1 = lat.maximal_overlattice()
             w.writerow([rank, det, quo, s, flatten_matrix(cog.representative()), flatten_matrix(lat1.gram_matrix())])
         f.flush()
 
+if __name__ == '__main__':
+    main(*sys.argv[1:])
