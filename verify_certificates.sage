@@ -2,7 +2,9 @@
 Verifier for certificates for nonexistence of Niemeier embeddings with rootless
 orthogonal complement.
 
-Expects as input a CSV with columns: rank, discriminant, matrix, status
+Expects as input a CSV with columns: corank, determinant, matrix, status
+
+Outputs another CSV with columns: rank, determinant, matrix
 """
 
 import csv
@@ -13,6 +15,7 @@ import itertools
 from collections import defaultdict
 
 E8_EDGES = [(5,1), (1,2), (2,3), (2,4), (4,6), (6,7), (7,8)]
+RANK_MINIMUM = 0 # Set to 0 for full functionality
 
 @cached_function
 def fixed_T(n):
@@ -131,7 +134,7 @@ def list_to_count_list(l):
        count[i] += 1
    return dict(count)
 
-def main(filename):
+def main(filename='certificates.csv', out='to_julia.csv'):
     # Read certificates.
     with open(filename, newline='') as f:
         certificates = defaultdict(list)
@@ -150,7 +153,7 @@ def main(filename):
     det_ranges = {12: (410, 729, 1024), 13: (406, 972, 1024), 14: (370, 768, 972), 15: (318, 512, 768), 
            16: (256, 256, 512), 17: (194, 256, 384), 18: (135, 192, 243), 19: (86, 128, 160),
            20: (50, 64, 80), 21: (26, 32, 36), 22: (12, 12, 15), 23: (4, 4, 6)}
-    #det_ranges = {rank: det_ranges[rank] for rank in det_ranges if rank >= 17}
+    det_ranges = {rank: det_ranges[rank] for rank in det_ranges if rank >= RANK_MINIMUM}
     genera_queue = {(rank, det): genera([rank, 0], det, even=True) for rank in det_ranges for det in range(det_ranges[rank][0], det_ranges[rank][2])}
     print("Genera tabulated")
 
@@ -163,8 +166,7 @@ def main(filename):
         corank = 24 - rank
         if (corank, det) in certificates:
             for (gram_matrix, status) in certificates[(corank, det)]:
-                disc = IntegralLattice(-gram_matrix).genus().discriminant_form()
-                g = disc.genus([rank, 0])
+                g = cogenus(gram_matrix)
                 try: 
                     genera_queue[(rank, det)].remove(g)
                     genera_certs[(rank, det)].append((g, gram_matrix, status))
@@ -214,7 +216,6 @@ def main(filename):
     print("Certificates verified")
     print("First relaxation applied in these cases (corank < 8): ", sorted(list(set((rank, det) for (rank, det, _) in certificates_need_relaxed1 if 24-rank < 8))))
     print("Second relaxation applied in these cases (corank < 8): ", sorted(list(set((rank, det) for (rank, det, _) in certificates_need_relaxed2 if 24-rank < 8))))
-    print("Failures", list_to_count_list([(rank, det) for (rank, det, _) in failures]))
     # Sort out the genera containing rootless lattices. Check that:
     # -- every rootless lattice has the extremal determinant;
     # -- there is exactly one per rank.
@@ -227,121 +228,13 @@ def main(filename):
             print(f"Multiple rootless lattices in rank {rank}")
         elif c == 0:
             print(f"Missing a rootless lattice in rank {rank}")
-    # Triage the remaining failures.
-    failures_cyc = defaultdict(list)
-    failures_misc = []
-    for (rank, det, g) in failures:
-        lat = IntegralLattice(g.representative())
-        lat1 = lat.maximal_overlattice()
-        m = sqrt(det // lat1.gram_matrix().det())
-        for n in range(6, 1, -1):
-            if m % n == 0:
-                failures_cyc[n].append((rank, det, g))
-                break
-        else:
-            failures_misc.append((rank, det, g))
-    for (rank, det, g) in failures_cyc[6]:
-        # Index 6 overlattice has at most 36*rank roots.
-        if (rank == 15 and det < 36*20) or (rank == 19 and det < 36*6):
-            continue
-        raise RuntimeError("Untrapped failure (cyclic sublattice of index 6)")
-    for (rank, det, g) in failures_cyc[5]:
-        # Index 5 overlattice has at most 25*rank roots.
-        if rank == 16 and det < 25*23:
-            continue
-        raise RuntimeError("Untrapped failure (cyclic sublattice of index 5)")
-    for (rank, det, g) in failures_cyc[3]:
-        # Index 3 overlattice has at most 9*rank roots.
-        if rank == 19 and det < 9*14:
-            continue
-        # Special handling for an overlattice of rank 18, det 24.
-        if rank == 18 and det == 9*24:
-            continue
-        raise RuntimeError("Untrapped failure (cyclic sublattice of index 3)")
-    failures_cyc_updated = defaultdict(list)
-    for i in [2, 4]:
-        for (rank, det, g) in failures_cyc[i]:
-            lat = IntegralLattice(g.representative())
-            lat1 = lat.maximal_overlattice()
-            m = sqrt(det // lat1.gram_matrix().det())
-            m0 = m // (2 ^ m.valuation(2))
-            for b in lat1.basis():
-                b *= m0
-                if b not in lat:
-                    while 2 * b not in lat:
-                        b *= 2
-                    assert b not in lat
-                    lat2 = lat.overlattice([b])
-                    break            
-            disc2 = lat2.discriminant_group(2)
-            # Index 2 overlattice has at most 20 roots if rank + l_2 <= 19.
-            c = rank + len(disc2.invariants())
-            rank20 = {12: 123, 13: 130, 14:127, 15:116, 16:99, 17:78, 18:56, 19:38}
-            if c <= 19 and (rank in rank20 and det < 4 * rank20[rank]):
-                continue
-            # Index 2 overlattice has at most 204 roots if rank + l_2 <= 21.
-            rank24 = {12: 103, 13: 110, 14:108, 15:98, 16:84, 17:68, 18:51, 19:32}
-            if c <= 21 and (rank in rank24 and det < 4 * rank24[rank]):
-                continue
-            # Index 4 overlattice has at most max(60, 4*rank) roots.
-            #rank60 = {15: 36, 16: 31, 17: 22, 18: 15, 19: 10 }
-            #if rank in rank60 and det < 4 * rank60[rank]:
-            #    continue
-            # Special handling.
-            failures_cyc_updated[i].append((rank, det, g))
-    print("Failures (cyclic 4): ", [(rank, det) for (rank, det, _) in failures_cyc_updated[4]])
-    print("Failures (cyclic 2): ", [(rank, det) for (rank, det, _) in failures_cyc_updated[2]])
-    print("Failures (misc): ", [(rank, det) for (rank, det, _) in failures_misc])
-    return(0)
-    for (rank, det, g) in failures:        
-#        disc = lat.discriminant_group()
-#        disc1 = lat1.discriminant_group()
-        m = sqrt(det // lat1.gram_matrix().det())
-        print(rank, det, m)
-        continue
-        if m % 6 == 0: # Use a cyclic overlattice of index 6
-            d = (rank == 5 and det < 36*8) or (rank == 7 and det < 36*14) or (rank == 8 and det < 36*16) or (rank == 9 and det < 36*36)
-            if d:
-                print(rank, det, m, "index 6 simple")
-            else:
-                print(rank, det, m, "index 6 unresolved")
-        elif m % 5 == 0: # Use a cyclic overlattice of index 5
-            d = (rank == 8 and det < 25*23)
-            if d:
-                print(rank, det, m, "index 5 simple")
-            else:
-                print(rank, det, m, "index 5 unresolved")
-        elif m % 2 == 0: # Use a cyclic overlattice of index 2
-            m0 = m // (2 ^ m.valuation(2))
-            for b in lat1.basis():
-                b *= m0
-                if b not in lat:
-                    while 2 * b not in lat:
-                        b *= 2
-                    assert b not in lat
-                    lat2 = lat.overlattice([b])
-                    break            
-            disc2 = lat2.discriminant_group(2)
-            c = (24-rank) + len(disc2.invariants())
-            d = (rank == 5 and det < 4*38) or (rank == 6 and det < 4*56) or (rank == 7 and det < 4*76) or (rank == 8 and det < 4*99) or (rank == 9 and det < 4*116)
-            d1 = (rank == 5 and det < 4*32) or (rank == 6 and det < 4*51) or (rank == 7 and det < 4*68) or (rank == 8 and det < 4*84) or (rank == 9 and det < 4*98)
-            if (c <= 19 and d) or (c <= 21 and d1):
-                print(rank, det, m, "index 2 simple", c)
-            elif (c <= 21 and (rank, det//4) in [(6, 60), (7, 72), (7, 80)]) or (rank, det//4) == (5, 24):
-                print(rank, det, m, disc.invariants(), "index 2 complex")
-            else:
-                print(rank, det, m, disc.invariants(), disc1.invariants(), lat2.genus().local_symbols(), "index 2 unresolved", c)
-        elif m % 3 == 0: # Use a cyclic overlattice of index 3
-            d = (rank == 5 and det < 9*14) or (rank == 6 and det < 9*23) or (rank == 7 and det < 9*32) or (rank == 8 and det < 9*43) or (rank == 9 and det < 9*52)
-            d1 = (rank == 7 and det < 81*6)
-            if d or (d1 and m == 81 and not any(i % 9 == 0 for i in disc.invariants())):
-                print(rank, det, m, "index 3 simple")
-            elif rank == 6 and det // 9 == 24:
-                print(rank, det, m, "index 3 complex")
-            else:
-                print(rank, det, m, disc.invariants(), disc1.invariants(), lat1.genus().local_symbols(), "index 3 unresolved")
-        else:
-            print(rank, det, m, "other", flatten_matrix(gram_matrix))
+
+    with open(out, "w", newline='') as f:
+        w = csv.writer(f)
+        w.writerow(["rank","determinant","matrix"])
+        for (rank, det, g) in rootless + failures:
+            w.writerow([rank, det, flatten_matrix(g.representative())])
+        f.flush()
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'certificates.csv')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'certificates.csv', sys.argv[2] if len(sys.argv) > 2 else 'cert_failures.csv')
