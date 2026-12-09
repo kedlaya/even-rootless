@@ -47,7 +47,7 @@ def flatten_matrix(K):
     n = K.nrows()
     return [K[i,j] for i in range(n) for j in range(i,n)]
 
-def main(filename='cert_failures.csv', out1='overlattices-coroot.csv', out2='overlattices-noncoroot.csv',  out3='nonoverlattices.csv'):
+def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv', out2='data/overlattices-noncoroot.csv',  out3='data/nonoverlattices.csv'):
     # Read genera.
     with open(filename, newline='') as f:
         genera = []
@@ -101,7 +101,7 @@ def main(filename='cert_failures.csv', out1='overlattices-coroot.csv', out2='ove
     with open(out2, "w", newline='') as f:
         w = csv.writer(f)
         w.writerow(["rank","determinant","invariants","comatrix","overmatrix"])
-        for (rank, det, _, cog, quo) in root_failures:
+        for (rank, det, g, cog, quo) in root_failures:
             lat = IntegralLattice(g)
             lat1 = lat.maximal_overlattice()
             w.writerow([rank, det, quo, flatten_matrix(cog.representative()), flatten_matrix(lat1.gram_matrix())])

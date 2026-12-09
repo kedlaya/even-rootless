@@ -100,7 +100,7 @@ def verify_certificate_relaxed(gram_matrix, roots, T):
     D = gram_matrix.det()
     V = matrix(ZZ, pari(matrix(ZZ, D * Mi)).qfminim(2 * D)[2]) # enforce y^T (D M^-1) y <= 2D
     for col in V.columns():
-        y = vector(ZZ, col)
+        y = vector(ZZ, col) 
         nrm = y * Mi * y
         if nrm == 0 or nrm > 2: 
             continue
@@ -134,7 +134,15 @@ def list_to_count_list(l):
        count[i] += 1
    return dict(count)
 
-def main(filename='certificates.csv', out='to_julia.csv'):
+def cogenus(m):
+   """
+   Given the Gram matrix of a definite lattice, return the genus of the complement under a Niemeier embedding.
+   """
+   n = m.nrows()
+   disc = IntegralLattice(-m).genus().discriminant_form()
+   return disc.genus([24-n, 0])
+
+def main(filename='data/certificates.csv', out='data/cert_failures.csv'):
     # Read certificates.
     with open(filename, newline='') as f:
         certificates = defaultdict(list)

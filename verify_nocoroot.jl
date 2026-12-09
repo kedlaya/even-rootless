@@ -19,7 +19,7 @@ end
 
 db = definite_lattice_database()
 
-file = CSV.File("overlattices-noncoroot.csv")
+file = CSV.File("data/overlattices-noncoroot.csv")
 genera = []
 for row in file
     rk = row.rank
