@@ -2,16 +2,14 @@
 Verifier for certificates for nonexistence of Niemeier embeddings with rootless
 orthogonal complement.
 
-Expects as input a CSV with columns: corank, determinant, matrix, status
+Expects as input one or more CSVs with columns: corank, determinant, matrix, status
 
 Outputs another CSV with columns: rank, determinant, matrix
 """
 
-import csv
-import sys
+import csv, itertools, re, sys
 from pathlib import Path
 from sage.quadratic_forms.genera.genus import genera
-import itertools
 from collections import defaultdict
 
 E8_EDGES = [(5,1), (1,2), (2,3), (2,4), (4,6), (6,7), (7,8)]
@@ -142,25 +140,29 @@ def cogenus(m):
    disc = IntegralLattice(-m).genus().discriminant_form()
    return disc.genus([24-n, 0])
 
-def main(filename='data/certificates.csv', out='data/cert_failures.csv'):
+def main(out='data/cert_failures.csv'):
     # Read certificates.
-    with open(filename, newline='') as f:
-        certificates = defaultdict(list)
-        for row in csv.DictReader(f):
-            corank = ZZ(row['corank'])
-            determinant = QQ(row['determinant'])
-            gram_matrix = matrix_from_upper_triangular(sage_eval(row['matrix']))
-            status = row['status']
-            t = (corank, determinant)
-            if status != '' and status != 'fail':
-                status = matrix_from_upper_triangular(sage_eval(status))
-            certificates[t].append((gram_matrix, status))
-    print("Certificates loaded")
+    certificates = defaultdict(list)
+    for file in Path('data/').iterdir():
+        if file.is_file() and re.match("certificates-(.*).csv", file.name):
+            with open(file, newline="") as f:
+                for row in csv.DictReader(f):
+                    corank = ZZ(row['corank'])
+                    determinant = QQ(row['determinant'])
+                    gram_matrix = matrix_from_upper_triangular(sage_eval(row['matrix']))
+                    status = row['status']
+                    t = (corank, determinant)
+                    if status != '' and status != 'fail':
+                        status = matrix_from_upper_triangular(sage_eval(status))
+                    certificates[t].append((gram_matrix, status))
+            print(f"Certificates loaded from {file.name}")
 
     # Tabulate genera that need to be checked.
-    det_ranges = {12: (410, 729, 1024), 13: (406, 972, 1024), 14: (370, 768, 972), 15: (318, 512, 768), 
-           16: (256, 256, 512), 17: (194, 256, 384), 18: (135, 192, 243), 19: (86, 128, 160),
-           20: (50, 64, 80), 21: (26, 32, 36), 22: (12, 12, 15), 23: (4, 4, 6)}
+    det_ranges = {8: (257, 256, 512), 9: (513, 512, 768), 
+            10: (370, 768, 972), 11: (400, 972, 1024), 
+            12: (410, 729, 1024), 13: (406, 972, 1024), 14: (370, 768, 972), 15: (318, 512, 768), 
+            16: (256, 256, 512), 17: (194, 256, 384), 18: (135, 192, 243), 19: (86, 128, 160),
+            20: (50, 64, 80), 21: (26, 32, 36), 22: (12, 12, 15), 23: (4, 4, 6)}
     det_ranges = {rank: det_ranges[rank] for rank in det_ranges if rank >= RANK_MINIMUM}
     genera_queue = {(rank, det): genera([rank, 0], det, even=True) for rank in det_ranges for det in range(det_ranges[rank][0], det_ranges[rank][2])}
     print("Genera tabulated")
@@ -245,4 +247,4 @@ def main(filename='data/certificates.csv', out='data/cert_failures.csv'):
         f.flush()
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'certificates.csv', sys.argv[2] if len(sys.argv) > 2 else 'cert_failures.csv')
+    main()

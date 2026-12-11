@@ -82,7 +82,8 @@ def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv',
     root_lattice_types = [("A1",), ("A2",), ("A3",), ("A1", "A1", "A1"), ("A4",), ("D4",), ("A3", "A1"),
         ("A5",), ("D5",), ("D4", "A1"), ("A2", "A1", "A1", "A1"), ("A6",), ("D6",), ("E6",), ("D4", "A2"),   
         ("A7",), ("D7",), ("E7",), ("A2", "A2", "A1", "A1", "A1"), ("A8",), ("D8",), ("E8",), ("E8", "A1"), 
-        ("E7", "A2"), ("D5", "A2", "A2"), ("E8", "A2"), ("E6", "A4"), ("E6", "D5"), ("E6", "E6")]  
+        ("E7", "A2"), ("D5", "A2", "A2"), ("E8", "A2"), ("E6", "A4"), ("E6", "D5"), ("E6", "E6"),
+        ("E8", "A3", "A2"), ("E8", "A5"), ("E8", "A4", "A2"), ("E8", "D4", "A2"), ("E8", "E6")]  
     root_lattices = dict([(s, IntegralLattice(s).genus()) for s in root_lattice_types])
     for (rank, det, g, cog, quo) in overlattices:
         s = [s for s, h in root_lattices.items() if h == cog]
