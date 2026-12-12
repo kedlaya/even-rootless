@@ -2,7 +2,22 @@
 # contains a root lattice, the genus of the overlattice contains no lattice compatible with
 # the constraints imposed by the rootless property of the sublattice.
 
-using Oscar, CSV
+using CSV, Oscar, DefLatDB
+
+diagrams_by_invariants = Dict(
+       "(2,)" => [(:A, 1)],
+       "(3,)" => [(:A, 1), (:A, 2)],
+       "(4,)" => [(:A, i) for i in 1:3],
+       "(6,)" => [[(:A, i) for i in 1:5]; [(:D, 4)]],
+       "(10,)" => [[(:A, i) for i in 1:9]; [(:D, i) for i in 4:6]],
+       "(2, 2)" => [[(:A, 1) for i in 1:3]; [(:D, 4)]],
+       "(2, 6)" => [[(:A, i) for i in 1:11]; [(:D, i) for i in 4:8]; [(:E, 6)]],
+       "(2, 2, 2)" => [[(:A, i) for i in 1:7]; [(:D, i) for i in 4:8]],
+       "(2, 2, 4)" => [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:12]; [(:E, i) for i in 6:7]],
+       "(2, 2, 2, 2)" => [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:16]; [(:E, i) for i in 6:8]],
+       "(3, 3)" => [[(:A, i) for i in 1:8]; [(:D, i) for i in 4:5]; [(:E, 6)]],
+       "(3, 6)" => [[(:A, i) for i in 1:17]; [(:D, i) for i in 4:10]; [(:E, i) for i in 6:7]]
+)
 
 function repair_rootsys(sys)
     ans = []
@@ -17,7 +32,7 @@ function repair_rootsys(sys)
             push!(ans, roots)
         end
     end
-    return ans
+    ans
 end
     
 function complements(sys1, sys2)
@@ -26,12 +41,6 @@ function complements(sys1, sys2)
         push!(ans, [])
     elseif sys1[1] == :A && sys2[1] == :A && sys1[2] > sys2[2]
         push!(ans, [(:A, sys1[2] - sys2[2] - 1)])
-    elseif sys1 == (:D, 4)
-        if sys2 == (:A, 1)
-            push!(ans, [(:A, 1), (:A, 1), (:A, 1)])
-        elseif sys2 == (:A, 2) || sys2 == (:A, 3)
-            push!(ans, [])
-        end
     elseif sys1[1] == :D
         if sys2[1] == :A
             if sys2[2] == 1
@@ -106,15 +115,34 @@ function complements(sys1, sys2)
             push!(ans, [(:A, 1)])
         end
     end
-    return [repair_rootsys(sys) for sys in ans]
+    [repair_rootsys(sys) for sys in ans]
 end
 
-niemeier_roots = [repeat([(:A, 1)], 24), repeat([(:A, 2)], 12), repeat([(:A, 3)], 8), repeat([(:A, 4)], 6), 
-    repeat([(:D, 4)], 6), [[(:D, 4)]; repeat([(:A, 5)], 4)], repeat([(:A, 6)], 4), 
-    [repeat([(:D, 5)], 2); repeat([(:A, 7)], 2)], repeat([(:A, 8)], 3), repeat([(:D, 6)], 4), 
-    [[(:D, 6)]; repeat([(:A, 9)], 2)], repeat([(:E, 6)], 4), [(:E, 6), (:D, 7), (:A, 11)], 
-    repeat([(:A, 12)], 2), repeat([(:D, 8)], 3), [(:D, 9), (:A, 15)], [repeat([(:E, 7)], 2); [(:D, 10)]], 
-    [(:E, 7), (:A, 17)], repeat([(:D, 12)], 2), [(:A, 24)], repeat([(:E, 8)], 3), [(:E, 8), (:D, 16)], [(:D, 24)]]
+niemeier_roots = Dict(
+    "A1^24" => repeat([(:A, 1)], 24), 
+    "A2^12" => repeat([(:A, 2)], 12), 
+    "A3^8" => repeat([(:A, 3)], 8), 
+    "A4^6" => repeat([(:A, 4)], 6), 
+    "D4^6" => repeat([(:D, 4)], 6), 
+    "D4 A5^4" => [[(:D, 4)]; repeat([(:A, 5)], 4)], 
+    "A6^4" => repeat([(:A, 6)], 4), 
+    "D5^2 A7^2" => [repeat([(:D, 5)], 2); repeat([(:A, 7)], 2)], 
+    "A8^3" => repeat([(:A, 8)], 3), 
+    "D6^4" => repeat([(:D, 6)], 4), 
+    "D6 A9^2" => [[(:D, 6)]; repeat([(:A, 9)], 2)], 
+    "E6^4" => repeat([(:E, 6)], 4), 
+    "E6 D7 A11" => [(:E, 6), (:D, 7), (:A, 11)], 
+    "A12^2" => repeat([(:A, 12)], 2), 
+    "D8^3" => repeat([(:D, 8)], 3), 
+    "D9 A15" => [(:D, 9), (:A, 15)], 
+    "E7^2 D10" => [repeat([(:E, 7)], 2); [(:D, 10)]], 
+    "E7 A17" => [(:E, 7), (:A, 17)], 
+    "D12^2" => repeat([(:D, 12)], 2), 
+    "A24" => [(:A, 24)], 
+    "E8^3" => repeat([(:E, 8)], 3), 
+    "E8 D16" => [(:E, 8), (:D, 16)], 
+    "D24" => [(:D, 24)]
+)
 
 function remove_once(sys, root)
     ans = []
@@ -123,73 +151,45 @@ function remove_once(sys, root)
             push!(ans, [[sys[j] for j in 1:length(sys) if i != j]; sys1])
         end
     end
-    return unique(ans)
+    unique(ans)
 end
 
 function remove_all(sys1, sys2)
     if length(sys2) == 0
-        return [sys1]
+        [sys1]
     else
         ans = []
         rest = sys2[2:length(sys2)]
         for sys3 in remove_once(sys1, sys2[1])
             append!(ans, remove_all(sys3, rest))
         end
-        return unique(ans)
+        unique(ans)
     end
 end
 
 function parse_rootstr(s)
     m = match(r"([ADE])(.*)$", s)
-    if !isnothing(m)
-        if m.captures[1] == "A"
-            return (:A, parse(Int, m.captures[2]))
-        elseif m.captures[1] == "D"
-            return (:D, parse(Int, m.captures[2]))
-        elseif m.captures[1] == "E"
-            return (:E, parse(Int, m.captures[2]))
-        end
-    else
-        println("panic1 ", s)
+    @assert !isnothing(m)
+    if m.captures[1] == "A"
+        (:A, parse(Int, m.captures[2]))
+    elseif m.captures[1] == "D"
+        (:D, parse(Int, m.captures[2]))
+    elseif m.captures[1] == "E"
+        (:E, parse(Int, m.captures[2]))
     end
 end
 
 file = CSV.File("data/overlattices-coroot.csv")
-cases = unique([(row.invariants, row.roots) for row in file])
-for (invariants, sroots) in cases
-    if invariants == "(2,)"
-        diagrams = [(:A, 1)]
-    elseif invariants == "(3,)"
-        diagrams = [(:A, i) for i in 1:2]
-    elseif invariants == "(4,)"
-        diagrams = [(:A, i) for i in 1:3]
-    elseif invariants == "(6,)"
-        diagrams = [[(:A, i) for i in 1:5]; [(:D, 4)]]
-    elseif invariants == "(2, 2)"
-        diagrams = [[(:A, i) for i in 1:3]; [(:D, 4)]]
-    elseif invariants == "(2, 6)"
-        diagrams = [[(:A, i) for i in 1:11]; [(:D, i) for i in 4:8]; [(:E, 6)]]
-    elseif invariants == "(2, 2, 2)"
-        diagrams = [[(:A, i) for i in 1:7]; [(:D, i) for i in 4:8]]
-    elseif invariants == "(2, 2, 4)"
-        diagrams = [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:12]; [(:E, i) for i in 6:7]]
-    elseif invariants == "(2, 2, 2, 2)"
-        diagrams = [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:16]; [(:E, i) for i in 6:8]]
-    elseif invariants == "(3, 3)"
-        diagrams = [[(:A, i) for i in 1:8]; [(:D, i) for i in 4:5]; [(:E, 6)]]
-    elseif invariants == "(3, 6)"
-        diagrams = [[(:A, i) for i in 1:17]; [(:D, i) for i in 4:10]; [(:E, i) for i in 6:7]]
-    else
-        println("panic2 ", invariants)
-    end
+for (invariants, sroots) in unique([(row.invariants, row.roots) for row in file])
+    diagrams = diagrams_by_invariants[invariants]
     s = strip(sroots, ['(', ')', ','])
     ssplit = split(s, ",")
     rootstrs = [String(strip(t, [''', ' '])) for t in ssplit]
     roots = [parse_rootstr(t) for t in rootstrs]
-    for sys in niemeier_roots
-        for t in remove_all(sys, roots)
+    for sys in keys(niemeier_roots)
+        for t in remove_all(niemeier_roots[sys], roots)
             if all(s in diagrams for s in t)
-                println(roots, ' ', invariants, ' ', t, ' ', sys)
+                println(sroots, ' ', invariants, ' ', t, ' ', sys)
             end
         end
     end
