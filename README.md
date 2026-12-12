@@ -1,6 +1,6 @@
 # even-rootless
 
-This repository contains supporting code and data for the paper "Discriminant bounds for even rootless lattices" available at the author's website (https://kskedlaya.org/papers).
+This repository contains supporting code and data for the paper "Determinant bounds for even rootless lattices" available at the author's website (https://kskedlaya.org/papers).
 
 Sequencing: `verify_certificates.sage` generates output read by `separate_overlattices.sage`, which in turn generates output read by `verify_coroot.jl`, `verify_nocoroot.jl`, and `enumerate_rootless.jl`. All generated output will appear in the `data` directory.
 
