@@ -20,17 +20,16 @@ diagrams_by_invariants = Dict(
 )
 
 function repair_rootsys(sys)
+    repairs = Dict(
+        (:A, 0) => [],
+        (:D, 0) => [],
+        (:D, 1) => [],
+        (:D, 2) => [(:A, 1), (:A, 1)],
+        (:D, 3) => [(:A, 3)]
+    )
     ans = []
     for roots in sys
-        if roots == (:A, 0) || roots == (:D, 0) || roots == (:D, 1)
-        elseif roots == (:D, 2)
-            push!(ans, (:A, 1))
-            push!(ans, (:A, 1))
-        elseif roots == (:D, 3)
-            push!(ans, (:A, 3))
-        else
-            push!(ans, roots)
-        end
+        append!(ans, haskey(repairs, roots) ? repairs[roots] : [roots])
     end
     ans
 end
@@ -55,64 +54,45 @@ function complements(sys1, sys2)
             push!(ans, [(:D, sys1[2] - sys2[2])])
         end
     elseif sys1 == (:E, 6)
-        if sys2 == (:A, 1)
-            push!(ans, [(:A, 5)])
-        elseif sys2 == (:A, 2)
-            push!(ans, [(:A, 2), (:A, 2)])
-        elseif sys2 == (:A, 3)
-            push!(ans, [(:A, 1), (:A, 1)])
-        elseif sys2 == (:A, 4) || sys2 == (:A, 5)
-            push!(ans, [(:A, 1)])
-        elseif sys2 == (:D, 4) || sys2 == (:D, 5)
-            push!(ans, [])
+        comps = Dict(
+            (:A, 1) => [(:A, 5)],
+            (:A, 2) => [(:A, 2), (:A, 2)],
+            (:A, 3) => [(:A, 1), (:A, 1)],
+            (:A, 4) => [(:A, 1)], (:A, 5) => [(:A, 1)],
+            (:D, 4) => [], (:D, 5) => [])
+        if haskey(comps, sys2)
+            push!(ans, comps[sys2])
         end
     elseif sys1 == (:E, 7)
-        if sys2 == (:A, 1)
-            push!(ans, [(:D, 6)])
-        elseif sys2 == (:A, 2)
-            push!(ans, [(:A, 5)])
-        elseif sys2 == (:A, 3)
-            push!(ans, [(:A, 1), (:A, 3)])
-        elseif sys2 == (:A, 4)
-            push!(ans, [(:A, 2)])
-        elseif sys2 == (:A, 5)
-            push!(ans, [(:A, 2)])
-            push!(ans, [(:A, 1)])
-        elseif sys2 == (:A, 6) || sys2 == (:E, 6)
-            push!(ans, [])
-        elseif sys2 == (:D, 4)
-            push!(ans, [(:A, 1), (:A, 1), (:A, 1)])
-        elseif sys2 == (:D, 5) || sys2 == (:D, 6)
-            push!(ans, [(:A, 1)])
+        comps = Dict(
+            (:A, 1) => [[(:D, 5)]],
+            (:A, 2) => [[(:A, 5)]],
+            (:A, 3) => [[(:A, 1), (:A, 3)]],
+            (:A, 4) => [[(:A, 2)]],
+            (:A, 5) => [[(:A, 2)], [(:A, 1)]],
+            (:A, 6) => [[]], (:E, 6) => [[]],
+            (:D, 4) => [[(:A, 1), (:A, 1), (:A, 1)]],
+            (:D, 5) => [[(:A, 1)]], (:D, 6) => [[(:A, 1)]])
+        if haskey(comps, sys2)
+            append!(ans, comps[sys2])
         end
     elseif sys1 == (:E, 8)
-        if sys2 == (:A, 1)
-            push!(ans, [(:E, 7)])
-        elseif sys2 == (:A, 2)
-            push!(ans, [(:E, 6)])
-        elseif sys2 == (:A, 3)
-            push!(ans, [(:D, 5)])
-        elseif sys2 == (:A, 4)
-            push!(ans, [(:A, 4)])
-        elseif sys2 == (:A, 5)
-            push!(ans, [(:A, 1), (:A, 2)])
-        elseif sys2 == (:A, 6)
-            push!(ans, [(:A, 1)])
-        elseif sys2 == (:A, 7)
-            push!(ans, [(:A, 1)])
-            push!(ans, [])
-        elseif sys2 == (:D, 4)
-            push!(ans, [(:D, 4)])
-        elseif sys2 == (:D, 5)
-            push!(ans, [(:A, 3)])
-        elseif sys2 == (:D, 6)
-            push!(ans, [(:A, 1), (:A, 1)])
-        elseif sys2 == (:D, 7)
-            push!(ans, [])
-        elseif sys2 == (:E, 6)
-            push!(ans, [(:A, 2)])
-        elseif sys2 == (:E, 7)
-            push!(ans, [(:A, 1)])
+        comps = Dict(
+            (:A, 1) => [[(:E, 7)]],
+            (:A, 2) => [[(:E, 6)]],
+            (:A, 3) => [[(:D, 5)]],
+            (:A, 4) => [[(:A, 4)]],
+            (:A, 5) => [[(:A, 1), (:A, 2)]],
+            (:A, 6) => [[(:A, 1)]],
+            (:A, 7) => [[(:A, 1)], []],
+            (:D, 4) => [[(:D, 4)]],
+            (:D, 5) => [[(:A, 3)]],
+            (:D, 6) => [[(:A, 1), (:A, 1)]],
+            (:D, 7) => [[]],
+            (:E, 6) => [[(:A, 2)]],
+            (:E, 7) => [[(:A, 1)]])
+        if haskey(comps, sys2)
+            append!(ans, comps[sys2])
         end
     end
     [repair_rootsys(sys) for sys in ans]
