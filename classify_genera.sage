@@ -131,7 +131,7 @@ def main(out='data/cert_failures.csv'):
 
     with open(out, "w", newline='') as f:
         w = csv.writer(f)
-        w.writerow(["rank", "determinant"," matrix"])
+        w.writerow(["rank", "determinant","matrix"])
         for (rank, det, g) in rootless + failures:
             w.writerow([rank, det, flatten_matrix(g.representative())])
         f.flush()
