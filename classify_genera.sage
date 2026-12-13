@@ -62,57 +62,53 @@ def main(out='data/cert_failures.csv'):
                 for row in csv.DictReader(f):
                     corank = ZZ(row['corank'])
                     determinant = QQ(row['determinant'])
-                    gram_matrix = matrix_from_upper_triangular(sage_eval(row['matrix']))
+                    gram_matrix = matrix_from_upper_triangular(eval(row['matrix']))
                     status = row['status']
                     t = (corank, determinant)
-                    if status != '' and status != 'fail':
-                        status = matrix_from_upper_triangular(sage_eval(status))
                     certificates[t].append((gram_matrix, status))
             print(f"Certificates loaded from {file.name}")
 
-    # Tabulate genera that need to be checked.
     det_ranges = {8: (256, 256, 512), 9: (512, 512, 768), 
             10: (370, 768, 972), 11: (400, 972, 1024), 
             12: (410, 729, 1024), 13: (406, 972, 1024), 14: (370, 768, 972), 15: (318, 512, 768), 
             16: (256, 256, 512), 17: (194, 256, 384), 18: (135, 192, 243), 19: (86, 128, 160),
             20: (50, 64, 80), 21: (26, 32, 36), 22: (12, 12, 15), 23: (4, 4, 6)}
-    genera_queue = {rank: {det: genera([rank, 0], det, even=True) for det in range(det_ranges[rank][0], det_ranges[rank][2])} for rank in det_ranges if rank >= RANK_MINIMUM}
-    print("Genera tabulated")
 
     # Match genera to certificates.
     rootless = []
     failures = []
-    for rank in genera_queue:
+    for rank in det_ranges:
+        if rank < RANK_MINIMUM:
+            continue
         print(f"Checking genera for rank {rank}")
-        for det in genera_queue[rank]:
-            if not genera_queue[rank][det]: # Skip disallowed values
+        for det in range(det_ranges[rank][0], det_ranges[rank][2]):
+            gens = genera([rank, 0], det, even=True)
+            if not gens: # Skip disallowed values
                 continue
             genera_symbols = set()
-            genera_certs = []
             corank = 24 - rank
-            queue = set(str(g.local_symbols()) for g in genera_queue[rank][det])
-            assert len(queue) == len(genera_queue[rank][det])
+            queue = set(str(g.local_symbols()) for g in gens)
+            assert len(queue) == len(gens) # Local symbols uniquely determine genera
             if (corank, det) in certificates:
                 for (gram_matrix, status) in certificates[(corank, det)]:
                     g = cogenus(gram_matrix)
                     symb = str(g.local_symbols())
                     try: 
                         queue.remove(symb)
+                        genera_symbols.add(symb)
                         if not roots_of_gram(gram_matrix):
                             rootless.append((rank, det, g))
                             print(f"Rootless lattice found for rank {rank} determinant {det}")
                         elif status == 'fail':
                             failures.append((rank, det, g))
-                        genera_symbols.add(symb)
-                        genera_certs.append(g)
                     except ValueError:
                         if symb in genera_symbols:
                             raise RuntimeError(f"Duplicated genus for rank {rank} determinant {det}")
                         print(f"Unmatched certificate rank {rank} determinant {det}")
             if queue:
                 print(f"Unmatched genera rank {rank} determinant {det}")
-                for g in genera_queue[rank][det]:
-                    if str(g.local_symbols()) not in queue:
+                for g in gens:
+                    if str(g.local_symbols()) in queue:
                         failures.append((rank, det, g))
     print("Genera matched to certificates")
 

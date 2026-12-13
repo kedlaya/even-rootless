@@ -11,7 +11,6 @@ import csv
 import sys
 from pathlib import Path
 from sage.quadratic_forms.genera.genus import genera
-import itertools
 from collections import defaultdict
 
 def matrix_from_upper_triangular(matrix_upper):
@@ -47,7 +46,7 @@ def flatten_matrix(K):
     n = K.nrows()
     return [K[i,j] for i in range(n) for j in range(i,n)]
 
-def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv', out2='data/overlattices-noncoroot.csv',  out3='data/nonoverlattices.csv'):
+def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv', out2='data/overlattices-noncoroot.csv', out3='data/nonoverlattices.csv'):
     # Read genera.
     with open(filename, newline='') as f:
         genera = []
@@ -76,7 +75,7 @@ def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv',
             w.writerow([rank, det, flatten_matrix(cog.representative()), flatten_matrix(g)])
         f.flush()
 
-    # For each overlattice, identify a root lattice contained in some element of the cogenus.
+    # For each overlattice, look for a root lattice contained in the cogenus.
     root_complements = []
     root_failures = []
     root_lattice_types = [("A1",), ("A2",), ("A3",), ("A1", "A1", "A1"), ("A4",), ("D4",), ("A3", "A1"),
