@@ -38,7 +38,7 @@ end
 
 for rk in 1:7
     for det in (ranges[rk][1]+1):(ranges[rk][2]-1)
-        println(rk, " ", det)
+        println("Direct enumeration: rank ", rk, " ", det)
         for g in integer_genera((rk, 0), det, even=true)
             for lat in haskey(db, g) ? db[g] : representatives(g)
                 @assert length(short_vectors(lat, 2, 2)) > 0
