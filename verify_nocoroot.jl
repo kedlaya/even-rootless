@@ -48,12 +48,14 @@ for row in file
             println("checked genus: rank ", rk, " determinant: ", row.determinant)
         elseif rk == 18 && row.determinant == 240
             # Read lattices from file and verify genera and automorphism group orders.
+            # This confirms in particular that the lattices are even, definite,
+            # and have the indicated determinant.
             file1 = CSV.File("data/rank18_det60.csv")
             lats = []
             for row1 in file1
                 lat = integer_lattice(gram=matrix_from_str(rk,row1.matrix))
-                #@assert genus(lat) == g
-                #@assert automorphism_group_order(lat) == row1.order
+                @assert genus(lat) == g
+                @assert automorphism_group_order(lat) == row1.order
                 push!(lats, (row1.order, root_lattice_recognition(lat)[1], lat))
             end
             # Hash by automorphism group order and roots, and check pairwise nonisomorphism.
