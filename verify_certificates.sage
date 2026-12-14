@@ -79,7 +79,7 @@ def verify_certificate_relaxed(gram_matrix, roots, T):
     D = gram_matrix.det()
     V = matrix(ZZ, pari(matrix(ZZ, D * Mi)).qfminim(2 * D)[2]) # enforce y^T (D M^-1) y <= 2D
     for col in V.columns():
-        y = vector(ZZ, col) 
+        y = vector(ZZ, col)
         nrm = y * Mi * y
         assert nrm <= 2
         n = lcm(QQ(t).denominator() for t in Mi * y)
@@ -105,6 +105,30 @@ def verify_certificate_relaxed(gram_matrix, roots, T):
 
     return True
 
+def verify_certificate_relaxed2(gram_matrix, roots, T):
+    # Check trace of matrix times T.
+    tr = (T * gram_matrix).trace()
+    if tr > 24:
+        return False
+
+    # Check summation condition on T.
+    d = gram_matrix.nrows()
+    Mi = gram_matrix.inverse()
+    D = gram_matrix.det()
+    V = matrix(ZZ, pari(matrix(ZZ, D * Mi)).qfminim(2 * D)[2]) # enforce y^T (D M^-1) y <= 2D
+    s = sum(2 - ((gram_matrix * r).row() * T * (gram_matrix * r).column())[0, 0] for r in roots)
+    for col in V.columns():
+        y = vector(ZZ, col) 
+        nrm = y * Mi * y
+        assert nrm <= 2
+        n = lcm(QQ(t).denominator() for t in Mi * y)
+        if (nrm == 0) or (n == 1 and nrm < 2) or (n > 1 and 2 - nrm < 4 / n^2):
+            continue
+        if y * T * y > 2:
+            s += (2 - y * T * y) * floor(2 / nrm)
+
+    return s < 4 * (24 - tr)
+
 def main(out='data/cert_failures.csv'):
     # Read certificates.
     certificates = defaultdict(list)
@@ -125,6 +149,7 @@ def main(out='data/cert_failures.csv'):
     # Check individual certificates.
     certificates_need_relaxed1 = []
     certificates_need_relaxed2 = []
+    certificates_need_relaxed3 = []
     for t in certificates:
         for (gram_matrix, status) in certificates[t]:
             corank = gram_matrix.nrows()
@@ -138,21 +163,19 @@ def main(out='data/cert_failures.csv'):
             elif status == 'fail':
                 print(f"Skipped failure for rank {rank} determinant {det}")
             else:
-                if all(status[i,j] in ZZ for i in range(corank) for j in range(corank)) and all (status[i,i] % 2 == 0 for i in range(corank)) and status.is_positive_definite():
-                    if verify_certificate(gram_matrix, roots, status):
-                        certificates_need_relaxed1.append((rank, det))
-                    else:
-                        s = f"Failed to verify certificate for rank {rank} determinant {det}, matrix {gram_matrix}"
-                        raise RuntimeError(s)
+                if all(status[i,j] in ZZ for i in range(corank) for j in range(corank)) and all (status[i,i] % 2 == 0 for i in range(corank)) and status.is_positive_definite() and verify_certificate(gram_matrix, roots, status):
+                    certificates_need_relaxed1.append((rank, det))
+                elif verify_certificate_relaxed(gram_matrix, roots, status):
+                    certificates_need_relaxed2.append((rank, det))
+                elif verify_certificate_relaxed2(gram_matrix, roots, status):
+                    certificates_need_relaxed3.append((rank, det))
                 else:
-                    if verify_certificate_relaxed(gram_matrix, roots, status):
-                        certificates_need_relaxed2.append((rank, det))
-                    else:
-                        s = f"Failed to verify certificate for rank {rank} determinant {det}, matrix {gram_matrix}"
-                        raise RuntimeError(s)
+                    s = f"Failed to verify certificate for rank {rank} determinant {det}, matrix {gram_matrix}"
+                    raise RuntimeError(s)
     print("Certificates verified")
     print("First relaxation applied in these cases (corank < 8): ", sorted(list(set((rank, det) for (rank, det) in certificates_need_relaxed1 if 24-rank < 8))))
     print("Second relaxation applied in these cases (corank < 8): ", sorted(list(set((rank, det) for (rank, det) in certificates_need_relaxed2 if 24-rank < 8))))
+    print("Third relaxation applied in these cases: ", sorted(list(set(certificates_need_relaxed3))))
 
 if __name__ == '__main__':
     main()
