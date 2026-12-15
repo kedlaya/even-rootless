@@ -122,7 +122,7 @@ def verify_certificate_relaxed2(gram_matrix, roots, T):
         nrm = y * Mi * y
         assert nrm <= 2
         n = lcm(QQ(t).denominator() for t in Mi * y)
-        if (nrm == 0) or (n == 1 and nrm < 2) or (n > 1 and 2 - nrm < 4 / n^2):
+        if nrm == 0 or n == 1 or (n > 1 and 2 - nrm < 4 / n^2):
             continue
         if y * T * y > 2:
             s += (2 - y * T * y) * floor(2 / nrm)

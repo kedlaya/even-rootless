@@ -1,4 +1,5 @@
-# Verify the nonexistence of rootless lattices in specified ranges using DefLatDB.
+# Verify the nonexistence of rootless lattices in specified ranges.
+# Uses DefLatDB coverage when available.
 
 using CSV, Oscar, DefLatDB
 
@@ -22,7 +23,7 @@ end
 db = definite_lattice_database()
 
 ranges = Dict(1 => (4, 6), 2 => (12, 15), 3 => (32, 36), 
-  4 => (64, 80), 5 => (128, 160), 6 => (192, 243), 7 => (256, 384))
+  4 => (64, 80), 5 => (128, 160), 6 => (192, 243), 7 => (256, 384)))
  
 file = CSV.File("data/nonoverlattices.csv")
 for row in file
@@ -30,7 +31,7 @@ for row in file
     if rk == 8
         println("Direct enumeration: rank ", rk, " det ", row.determinant)
         g = genus(integer_lattice(gram=matrix_from_str(rk, row.matrix)))
-        for lat in haskey(db, g) ? db[g] : representatives(g)
+        for lat in (haskey(db, g) ? db[g] : representatives(g))
             @assert length(short_vectors(lat, 2, 2)) > 0
         end  
     end
@@ -40,7 +41,7 @@ for rk in 1:7
     for det in (ranges[rk][1]+1):(ranges[rk][2]-1)
         println("Direct enumeration: rank ", rk, " ", det)
         for g in integer_genera((rk, 0), det, even=true)
-            for lat in haskey(db, g) ? db[g] : representatives(g)
+            for lat in (haskey(db, g) ? db[g] : representatives(g))
                 @assert length(short_vectors(lat, 2, 2)) > 0
             end
         end

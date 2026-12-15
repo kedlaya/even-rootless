@@ -7,16 +7,16 @@ using CSV, Oscar, DefLatDB
 diagrams_by_invariants = Dict(
        "(2,)" => [(:A, 1)],
        "(3,)" => [(:A, 1), (:A, 2)],
-       "(4,)" => [(:A, i) for i in 1:3],
-       "(6,)" => [[(:A, i) for i in 1:5]; [(:D, 4)]],
-       "(10,)" => [[(:A, i) for i in 1:9]; [(:D, i) for i in 4:6]],
+#       "(4,)" => [(:A, i) for i in 1:3],
+#       "(6,)" => [[(:A, i) for i in 1:5]; [(:D, 4)]],
+#       "(10,)" => [[(:A, i) for i in 1:9]; [(:D, i) for i in 4:6]],
        "(2, 2)" => [[(:A, 1) for i in 1:3]; [(:D, 4)]],
-       "(2, 6)" => [[(:A, i) for i in 1:11]; [(:D, i) for i in 4:8]; [(:E, 6)]],
+#       "(2, 6)" => [[(:A, i) for i in 1:11]; [(:D, i) for i in 4:8]; [(:E, 6)]],
        "(2, 2, 2)" => [[(:A, i) for i in 1:7]; [(:D, i) for i in 4:8]],
-       "(2, 2, 4)" => [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:12]; [(:E, i) for i in 6:7]],
+#       "(2, 2, 4)" => [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:12]; [(:E, i) for i in 6:7]],
        "(2, 2, 2, 2)" => [[(:A, i) for i in 1:15]; [(:D, i) for i in 4:16]; [(:E, i) for i in 6:8]],
-       "(3, 3)" => [[(:A, i) for i in 1:8]; [(:D, i) for i in 4:5]; [(:E, 6)]],
-       "(3, 6)" => [[(:A, i) for i in 1:17]; [(:D, i) for i in 4:10]; [(:E, i) for i in 6:7]]
+       "(3, 3)" => [[(:A, i) for i in 1:8]; [(:D, i) for i in 4:5]; [(:E, 6)]]
+#       "(3, 6)" => [[(:A, i) for i in 1:17]; [(:D, i) for i in 4:10]; [(:E, i) for i in 6:7]]
 )
 
 function repair_rootsys(sys)

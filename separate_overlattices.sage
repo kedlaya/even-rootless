@@ -46,7 +46,7 @@ def flatten_matrix(K):
     n = K.nrows()
     return [K[i,j] for i in range(n) for j in range(i,n)]
 
-def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv', out2='data/overlattices-noncoroot.csv', out3='data/nonoverlattices.csv'):
+def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv', out3='data/nonoverlattices.csv'):
     # Read genera.
     with open(filename, newline='') as f:
         genera = []
@@ -56,6 +56,7 @@ def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv',
             gram_matrix = matrix_from_upper_triangular(sage_eval(row['matrix']))
             genera.append((rank,determinant,gram_matrix))
     print("Genera loaded")
+    # Separate cases that do not admit an proper even overlattice.
     overlattices = []
     nonoverlattices = []
     for (rank, det, g) in genera:
@@ -75,9 +76,8 @@ def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv',
             w.writerow([rank, det, flatten_matrix(cog.representative()), flatten_matrix(g)])
         f.flush()
 
-    # For each overlattice, look for a root lattice contained in the cogenus.
+    # For each overlattice, check that there is a root lattice contained in the cogenus.
     root_complements = []
-    root_failures = []
     root_lattice_types = [("A1",), ("A2",), ("A3",), ("A1", "A1", "A1"), ("A4",), ("D4",), ("A3", "A1"),
         ("A5",), ("D5",), ("D4", "A1"), ("A2", "A1", "A1", "A1"), ("A6",), ("D6",), ("E6",), ("D4", "A2"),   
         ("A7",), ("D7",), ("E7",), ("A2", "A2", "A1", "A1", "A1"), ("A8",), ("D8",), ("E8",), ("E8", "A1"), 
@@ -90,22 +90,13 @@ def main(filename='data/cert_failures.csv', out1='data/overlattices-coroot.csv',
         if s:
             root_complements.append((rank, det, g, cog, quo, s[0]))
         else:
-            root_failures.append((rank, det, g, cog, quo))
+            raise RuntimeError(f"Failed to find a root lattice rank {rank} determinant {det}")
     # Write to file all cases where the cogenus contains a root lattice.
     with open(out1, "w", newline='') as f:
         w = csv.writer(f)
         w.writerow(["rank","determinant","invariants","roots","comatrix"])
         for (rank, det, _, cog, quo, s) in root_complements:
             w.writerow([rank, det, quo, s, flatten_matrix(cog.representative())])
-        f.flush()
-    # Write to file all cases where the cogenus does not contain a root lattice.
-    with open(out2, "w", newline='') as f:
-        w = csv.writer(f)
-        w.writerow(["rank","determinant","invariants","comatrix","overmatrix"])
-        for (rank, det, g, cog, quo) in root_failures:
-            lat = IntegralLattice(g)
-            lat1 = lat.maximal_overlattice()
-            w.writerow([rank, det, quo, flatten_matrix(cog.representative()), flatten_matrix(lat1.gram_matrix())])
         f.flush()
 
 if __name__ == '__main__':
